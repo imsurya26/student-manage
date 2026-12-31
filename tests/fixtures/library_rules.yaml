@@ -1,0 +1,10 @@
+app:
+  name: Campus Library Service
+  hours:
+    weekday: "08:00 to 20:00"
+    saturday: "09:00 to 16:00"
+    sunday: Closed
+borrowing_limits:
+  undergraduate: 4 books for 14 days
+  postgraduate: 8 books for 30 days
+overdue_fine_per_day_inr: 5

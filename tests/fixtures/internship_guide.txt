@@ -1,0 +1,19 @@
+AGH Winter Internship Program Guide — Cohort 2026
+
+Orientation and Key Dates
+- Program Orientation: 10 December 2026
+- Mid-term Checkpoint: 22 December 2026
+- Final Project Submission Deadline: 5 January 2027
+
+Evaluation Rubric
+- Architecture and Code Quality: 30 marks
+- Working Full-Stack Demo: 35 marks
+- Security and Error Handling: 20 marks
+- Documentation and Presentation: 15 marks
+- Total: 100 marks
+
+Passing Threshold
+Interns must score at least 60 out of 100 marks and submit a working GitHub repository link plus live demonstration screenshots.
+
+Tamil Summary (தமிழ் சுருக்கம்)
+AGH குளிர்கால பயிற்சி திட்டத்தின் இறுதி சமர்ப்பிப்பு தேதி 5 ஜனவரி 2027 ஆகும். மொத்த மதிப்பெண்கள் 100; தேர்ச்சி பெற குறைந்தபட்சம் 60 மதிப்பெண்கள் தேவை.

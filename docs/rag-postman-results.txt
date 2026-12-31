@@ -1,0 +1,12 @@
+Collection: Student Management Dashboard — RAG API (9 requests)
+Runner: Local Node.js HTTP runner (Postman Desktop and Newman CLI not installed)
+PASS | GET RAG Status (unauthenticated -> 401) | HTTP 401
+PASS | GET RAG Status (authenticated -> 200) | HTTP 200, dims=384
+PASS | POST Upload Documents (attach files manually) | HTTP 202, docId=12f7e471-c3ab-428c-b17b-504ee706c62d
+PASS | GET List Own Documents | HTTP 200, count=1
+PASS | GET Document Preview by ID | HTTP 200, chunks=1
+PASS | GET Malformed Document ID -> 400 | HTTP 400
+PASS | POST RAG Chat (grounded Q&A) | HTTP 200, citations=1
+PASS | POST Retry Document | HTTP 409
+PASS | DELETE Document by ID | HTTP 200
+Summary: 9 passed, 0 failed (total 9)

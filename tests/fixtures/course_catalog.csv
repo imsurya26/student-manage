@@ -1,0 +1,6 @@
+item_id,course_name,instructor,credits,max_seats,room
+CS101,Data Structures,Dr. Kavitha Raman,4,60,B-204
+CS204,Operating Systems,Prof. Arvind Menon,4,55,A-108
+AI301,Applied Machine Learning,Dr. Meera Iyer,3,45,C-312
+DB202,Database Systems,Prof. Suresh Babu,4,50,B-110
+SE305,Software Engineering,Dr. Nisha Nair,3,65,A-201

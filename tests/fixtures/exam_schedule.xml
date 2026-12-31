@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schedule semester="Spring 2027">
+  <exam code="CS204" date="18 May 2027" venue="Main Auditorium" duration_hours="3" />
+  <exam code="DB202" date="22 May 2027" venue="Hall B" duration_hours="3" />
+</schedule>

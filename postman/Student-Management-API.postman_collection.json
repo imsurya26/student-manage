@@ -1,0 +1,1069 @@
+{
+  "info": {
+    "_postman_id": "a7f3c9e2-4b18-4d62-9c51-8e2a1f4d9031",
+    "name": "Student Management Dashboard API",
+    "description": "Importable Postman Collection v2.1.0 for testing the Supabase-backed Student Management Dashboard Express API across full CRUD (GET, POST, PUT, DELETE), dynamic state flow, validation and conflict (409) edge cases, malformed payloads, cleanup, and 404 handling.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "existingStudentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nonExistentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "duplicateEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondDuplicateEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdStudentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdAtSnapshot",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uniqueTestEmail",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - GET Server Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response body confirms Student Backend is Running!\", function () {",
+              "    pm.expect(pm.response.text()).to.include(\"Student Backend is Running!\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - GET All Students",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "let students = null;",
+              "",
+              "pm.test(\"Response is a non-empty JSON array\", function () {",
+              "    students = pm.response.json();",
+              "    pm.expect(students).to.be.an(\"array\");",
+              "    pm.expect(students.length).to.be.above(0);",
+              "});",
+              "",
+              "pm.test(\"Capture existingStudentId, duplicateEmail, secondDuplicateEmail, and dynamic nonExistentId\", function () {",
+              "    pm.expect(students).to.be.an(\"array\").and.not.be.empty;",
+              "    const firstStudent = students[0];",
+              "    pm.expect(firstStudent).to.be.an(\"object\");",
+              "    pm.expect(firstStudent.id).to.be.a(\"number\");",
+              "    pm.expect(firstStudent.email).to.be.a(\"string\").and.not.be.empty;",
+              "",
+              "    const maxId = students.reduce(function (max, student) {",
+              "        const idNum = Number(student.id);",
+              "        return Number.isFinite(idNum) && idNum > max ? idNum : max;",
+              "    }, 0);",
+              "",
+              "    pm.collectionVariables.set(\"existingStudentId\", String(firstStudent.id));",
+              "    pm.collectionVariables.set(\"duplicateEmail\", String(firstStudent.email));",
+              "    pm.collectionVariables.set(\"nonExistentId\", String(maxId + 100000));",
+              "",
+              "    if (students.length >= 2) {",
+              "        const secondStudent = students.find(function (student) {",
+              "            return student.id !== firstStudent.id && typeof student.email === \"string\" && student.email.trim().length > 0;",
+              "        });",
+              "        if (secondStudent) {",
+              "            pm.collectionVariables.set(\"secondDuplicateEmail\", String(secondStudent.email));",
+              "            pm.expect(pm.collectionVariables.get(\"secondDuplicateEmail\")).to.not.be.empty;",
+              "        } else {",
+              "            pm.collectionVariables.set(\"secondDuplicateEmail\", \"\");",
+              "        }",
+              "    } else {",
+              "        pm.collectionVariables.set(\"secondDuplicateEmail\", \"\");",
+              "    }",
+              "",
+              "    pm.expect(pm.collectionVariables.get(\"existingStudentId\")).to.not.be.empty;",
+              "    pm.expect(pm.collectionVariables.get(\"duplicateEmail\")).to.not.be.empty;",
+              "    pm.expect(Number(pm.collectionVariables.get(\"nonExistentId\"))).to.equal(maxId + 100000);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - GET Existing Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response is a student object with matching id, name, email, department, and timestamps\", function () {",
+              "    const student = pm.response.json();",
+              "    const expectedId = Number(pm.collectionVariables.get(\"existingStudentId\"));",
+              "    pm.expect(student).to.be.an(\"object\").and.not.be.an(\"array\");",
+              "    pm.expect(student.id).to.be.a(\"number\").and.to.equal(expectedId);",
+              "    pm.expect(student.name).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(student.email).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(student.department).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(student.created_at).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(student.updated_at).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{existingStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{existingStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - GET Nonexistent Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Student not found'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{nonExistentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{nonExistentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - GET Malformed Student ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Response is a JSON object with a message\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "abc"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - POST Valid Student",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;",
+              "pm.collectionVariables.set(\"uniqueTestEmail\", `rahul.nair.${uniqueSuffix}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Response confirms student creation and saves createdStudentId and createdAtSnapshot\", function () {",
+              "    const body = pm.response.json();",
+              "    const expectedEmail = pm.collectionVariables.get(\"uniqueTestEmail\");",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student created successfully\");",
+              "    pm.expect(body.student).to.be.an(\"object\");",
+              "    pm.expect(Number.isInteger(body.student.id) && body.student.id > 0).to.be.true;",
+              "    pm.expect(body.student.name).to.equal(\"Rahul Nair\");",
+              "    pm.expect(body.student.email).to.equal(expectedEmail);",
+              "    pm.expect(body.student.department).to.equal(\"CSE-AI\");",
+              "    pm.expect(body.student.phone).to.equal(\"+91 98765 00001\");",
+              "    pm.expect(body.student.username).to.equal(\"rahulnair\");",
+              "    pm.expect(body.student.city).to.equal(\"Chennai\");",
+              "    pm.expect(body.student.created_at).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.collectionVariables.set(\"createdStudentId\", String(body.student.id));",
+              "    pm.collectionVariables.set(\"createdAtSnapshot\", String(body.student.created_at));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Rahul Nair\",\n  \"email\": \"{{uniqueTestEmail}}\",\n  \"department\": \"CSE-AI\",\n  \"phone\": \"+91 98765 00001\",\n  \"username\": \"rahulnair\",\n  \"city\": \"Chennai\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - POST Missing Name",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;",
+              "pm.variables.set(\"missingNameEmail\", `missing.name.${uniqueSuffix}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Validation error includes errors.name\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.name).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{missingNameEmail}}\",\n  \"department\": \"ECE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - POST Invalid Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Validation error includes errors.email\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.email).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ananya Sharma\",\n  \"email\": \"not-an-email\",\n  \"department\": \"CSE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 - POST Missing Department",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;",
+              "pm.variables.set(\"missingDeptEmail\", `missing.dept.${uniqueSuffix}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Validation error includes errors.department\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.department).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ananya Sharma\",\n  \"email\": \"{{missingDeptEmail}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 - POST Duplicate Email",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"duplicateEmailUpper\", String(pm.collectionVariables.get(\"duplicateEmail\")).toUpperCase());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test(\"Conflict response includes message and errors.email\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.email).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Duplicate Email Test\",\n  \"email\": \"{{duplicateEmailUpper}}\",\n  \"department\": \"IT\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 - POST Malformed JSON",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Response is a JSON object with a message\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Broken\",",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12 - PUT Valid Student Update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response confirms update and preserves id and created_at\", function () {",
+              "    const body = pm.response.json();",
+              "    const expectedId = Number(pm.collectionVariables.get(\"createdStudentId\"));",
+              "    const expectedEmail = pm.collectionVariables.get(\"uniqueTestEmail\");",
+              "    const expectedCreatedAt = pm.collectionVariables.get(\"createdAtSnapshot\");",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student updated successfully\");",
+              "    pm.expect(body.student).to.be.an(\"object\");",
+              "    pm.expect(body.student.id).to.equal(expectedId);",
+              "    pm.expect(body.student.name).to.equal(\"Rahul Nair Updated\");",
+              "    pm.expect(body.student.email).to.equal(expectedEmail);",
+              "    pm.expect(body.student.department).to.equal(\"AI & ML\");",
+              "    pm.expect(body.student.phone).to.equal(\"+91 98765 00002\");",
+              "    pm.expect(body.student.username).to.equal(\"rahulnair_u\");",
+              "    pm.expect(body.student.city).to.equal(\"Bengaluru\");",
+              "    pm.expect(body.student.created_at).to.equal(expectedCreatedAt);",
+              "    pm.expect(body.student.updated_at).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Rahul Nair Updated\",\n  \"email\": \"{{uniqueTestEmail}}\",\n  \"department\": \"AI & ML\",\n  \"phone\": \"+91 98765 00002\",\n  \"username\": \"rahulnair_u\",\n  \"city\": \"Bengaluru\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13 - GET Updated Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response confirms persisted updated student fields\", function () {",
+              "    const student = pm.response.json();",
+              "    const expectedId = Number(pm.collectionVariables.get(\"createdStudentId\"));",
+              "    const expectedCreatedAt = pm.collectionVariables.get(\"createdAtSnapshot\");",
+              "    pm.expect(student).to.be.an(\"object\");",
+              "    pm.expect(student.id).to.equal(expectedId);",
+              "    pm.expect(student.name).to.equal(\"Rahul Nair Updated\");",
+              "    pm.expect(student.email).to.equal(pm.collectionVariables.get(\"uniqueTestEmail\"));",
+              "    pm.expect(student.department).to.equal(\"AI & ML\");",
+              "    pm.expect(student.phone).to.equal(\"+91 98765 00002\");",
+              "    pm.expect(student.username).to.equal(\"rahulnair_u\");",
+              "    pm.expect(student.city).to.equal(\"Bengaluru\");",
+              "    pm.expect(student.created_at).to.equal(expectedCreatedAt);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "14 - PUT Invalid Student Update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Validation errors include name, email, and department\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.name).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(body.errors.email).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(body.errors.department).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"   \",\n  \"email\": \"invalid-email\",\n  \"department\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "15 - PUT Duplicate Email",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"duplicateEmailUpper\", String(pm.collectionVariables.get(\"duplicateEmail\")).toUpperCase());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test(\"Conflict response includes message and errors.email\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+              "    pm.expect(body.errors).to.be.an(\"object\");",
+              "    pm.expect(body.errors.email).to.be.a(\"string\").and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Rahul Nair Updated\",\n  \"email\": \"{{duplicateEmailUpper}}\",\n  \"department\": \"AI & ML\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "16 - PUT Nonexistent Student",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uniqueSuffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;",
+              "pm.variables.set(\"nonExistentUpdateEmail\", `nonexistent.update.${uniqueSuffix}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Student not found'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ghost Student\",\n  \"email\": \"{{nonExistentUpdateEmail}}\",\n  \"department\": \"CSE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students/{{nonExistentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{nonExistentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "17 - DELETE Newly Created Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Student deleted successfully'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student deleted successfully\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "18 - DELETE Nonexistent Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Student not found'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{nonExistentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{nonExistentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "19 - GET Deleted Student",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Student not found'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Student not found\");",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"createdStudentId\", \"\");",
+              "pm.collectionVariables.set(\"createdAtSnapshot\", \"\");"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{createdStudentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "students",
+            "{{createdStudentId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20 - GET Unknown Route",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response message equals 'Route not found'\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an(\"object\");",
+              "    pm.expect(body.message).to.equal(\"Route not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/unknown-route-check",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "unknown-route-check"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

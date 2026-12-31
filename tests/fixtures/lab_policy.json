@@ -1,0 +1,13 @@
+{
+  "department": "AI Research Lab",
+  "academic_year": "2026-2027",
+  "submission_policy": {
+    "late_penalty_per_day": "5 percent",
+    "grace_period_hours": 12,
+    "final_submission_deadline": "12 January 2027"
+  },
+  "equipment": [
+    { "name": "GPU Workstation A", "vram_gb": 24, "status": "Available" },
+    { "name": "Edge Kit B", "vram_gb": 8, "status": "Reserved" }
+  ]
+}
